@@ -2,11 +2,31 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { ArrowRight } from "@phosphor-icons/react";
 import type { CollectionItem } from "@/lib/collection";
+import { motionMilliseconds } from "@/lib/motion";
 import { BrowseEntryLink } from "./browse-navigation";
 
 export function Collection({ items }: { items: CollectionItem[] }) {
   const grid = useRef<HTMLUListElement>(null);
   const [centered, setCentered] = useState<number | null>(null);
+  const [hovered, setHovered] = useState<number | null>(null);
+  const hoverRelease = useRef<number | undefined>(undefined);
+
+  useEffect(() => () => window.clearTimeout(hoverRelease.current), []);
+
+  const releaseHover = () => {
+    if (hovered === null) return;
+    window.clearTimeout(hoverRelease.current);
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setHovered(null);
+      return;
+    }
+    // Keep the current spotlight while the pointer crosses a gap between links.
+    const delay = motionMilliseconds(
+      getComputedStyle(document.documentElement).getPropertyValue("--motion-collection-release"),
+      180,
+    );
+    hoverRelease.current = window.setTimeout(() => setHovered(null), delay);
+  };
 
   useEffect(() => {
     const media = matchMedia("(max-width: 520px) and (hover: none) and (pointer: coarse) and (prefers-reduced-motion: no-preference)");
@@ -61,12 +81,14 @@ export function Collection({ items }: { items: CollectionItem[] }) {
         className="collection-grid"
         aria-label="Explore the collection"
         data-spotlight={centered !== null ? "true" : undefined}
+        data-hovered={hovered !== null ? "true" : undefined}
       >
         {items.map((item, index) => (
           <li
             key={item.id}
             className="collection-object"
             data-centered={centered === index ? "true" : undefined}
+            data-hovered={hovered === index ? "true" : undefined}
             style={
               {
                 "--object-silhouette": item.silhouette,
@@ -77,6 +99,13 @@ export function Collection({ items }: { items: CollectionItem[] }) {
               href={item.href}
               className="collection-link"
               aria-label={`${item.title} — ${item.label}`}
+              onPointerEnter={(event) => {
+                if (event.pointerType === "touch" || !matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+                window.clearTimeout(hoverRelease.current);
+                setHovered(index);
+              }}
+              onPointerLeave={releaseHover}
+              onPointerCancel={releaseHover}
             >
               <div className="collection-piece">
                 <div className="collection-space">

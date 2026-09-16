@@ -685,7 +685,7 @@ html[data-theme="dark"] .collection-art img {
   .collection-link:hover .collection-caption svg {
     color: var(--accent);
   }
-  .collection-grid:has(.collection-link:hover):not(:has(.collection-link:focus-visible)) .collection-link:not(:hover) .collection-piece {
+  .collection-grid[data-hovered]:not(:has(.collection-link:focus-visible)) .collection-object:not([data-hovered]) .collection-piece {
     opacity: var(--collection-dim-opacity);
     filter: blur(var(--collection-blur));
   }

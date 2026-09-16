@@ -141,9 +141,12 @@ The existing artwork inset aligns each title and subject beneath its image.
 The introduction is a centered Instrument Sans paragraph with Jackson's name
 linked to About. A screen-reader heading identifies the Collection. Leave 36px
 between the paragraph and grid, in addition to the artwork's own inset. Hover
-or keyboard focus sharpens attention by dimming and blurring the other cards;
-all cards return to full clarity when focus leaves. Focus-visible takes precedence
-when a mouse is parked over a different card. The focus outline stays sharp.
+or keyboard focus sharpens attention by dimming and blurring the other cards.
+On fine pointers, clearing the spotlight waits 180ms so crossing a gap does not
+flash every card back to full clarity. Entering another card or moving keyboard
+focus to a card cancels that delay and starts the usual transition immediately.
+Focus-visible takes precedence when a mouse is parked over a different card.
+The focus outline stays sharp.
 
 Returning from a story restores the page's scroll position and keyboard focus.
 Every object appears once and remains an ordinary link without JavaScript.

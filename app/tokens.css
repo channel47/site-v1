@@ -68,6 +68,7 @@
   --ease-arrival: cubic-bezier(0.22, 0.45, 0.3, 1);
   --motion-press: 160ms;
   --motion-ui: 320ms;
+  --motion-collection-release: 180ms;
   --motion-disclosure: 560ms;
   --motion-object: 860ms;
   --motion-reveal: 720ms;
