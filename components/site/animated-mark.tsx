@@ -1,20 +1,23 @@
 "use client";
 
-import { useId, useState, type CSSProperties, type PointerEvent } from "react";
+import { useState, type CSSProperties, type PointerEvent } from "react";
 import { MARK_HEIGHT, MARK_PATH, MARK_VIEWBOX, MARK_WIDTH } from "./mark";
 
-// Windows into the master, not separately drawn versions of the logo.
-// The complete outline takes over at rest, so fractional pixels cannot leave seams.
-const PIECES = [
-  { x: 0, y: 0, width: 7, height: 24, dx: -7, dy: 0, delay: 0 },
-  { x: 7, y: 0, width: 7, height: 24, dx: 0, dy: 8, delay: 0.065 },
-  { x: 14, y: 0, width: 7, height: 24, dx: 0, dy: -8, delay: 0.12 },
-  { x: 27, y: 0, width: 21, height: 7, dx: 7, dy: 0, delay: 0.18 },
-  { x: 27, y: 7, width: 21, height: 10, dx: 6, dy: -6, delay: 0.245 },
-  { x: 27, y: 17, width: 21, height: 7, dx: 0, dy: 8, delay: 0.31 },
+// The master cut into six exact sub-shapes (not clipped windows, whose edges
+// leak hairlines mid-flight). Each travels along its own axis, the bridge along
+// its 45°, in drawing order. Inner joints overlap by 0.3 units so abutting
+// pieces show no antialiasing seam; the complete outline prints over them at rest.
+export const MARK_PIECES = [
+  { d: "M0 0H7V18H0Z", dx: -7, dy: 0, delay: 0 },
+  { d: "M6.7 11H14.3V18H6.7Z", dx: 0, dy: 8, delay: 0.05 },
+  { d: "M14 0H21V24H14Z", dx: 0, dy: -8, delay: 0.1 },
+  { d: "M27 0H48V7H27Z", dx: 7, dy: 0, delay: 0.15 },
+  { d: "M41.3 6.7H48V10L41 17H34V14Z", dx: 6, dy: -6, delay: 0.2 },
+  { d: "M34 16.7H41V24H34Z", dx: 0, dy: 8, delay: 0.25 },
 ] as const;
+const PIECES = MARK_PIECES;
 
-type MarkMotion = "arrival" | "hover" | "still";
+export type MarkMotion = "arrival" | "hover" | "still";
 
 /** Finish each hover cycle even after the pointer leaves. Rapid re-entry
  * cannot interrupt it; reduced motion and touch never start a hover replay. */
@@ -32,29 +35,22 @@ export function useMarkReplay(initial: MarkMotion = "still") {
   return { motion, replay, hover };
 }
 
-export function AnimatedMark({ play = 0, mode = "arrival" }: { play?: number; mode?: MarkMotion }) {
-  const id = useId();
+export function AnimatedMark({ play = 0, mode = "arrival", className }: { play?: number; mode?: MarkMotion; className?: string }) {
   return (
-    <svg className="c47-mark" data-motion={mode} aria-hidden="true" viewBox={MARK_VIEWBOX} width={MARK_WIDTH} height={MARK_HEIGHT} fill="currentColor">
-      <defs>
-        {PIECES.map(({ x, y, width, height }, index) => (
-          <clipPath id={`${id}-${index}`} key={index}>
-            <rect x={x} y={y} width={width} height={height} />
-          </clipPath>
-        ))}
-      </defs>
+    <svg className={className ? `c47-mark ${className}` : "c47-mark"} data-motion={mode} aria-hidden="true" viewBox={MARK_VIEWBOX} width={MARK_WIDTH} height={MARK_HEIGHT} fill="currentColor">
       <g key={play}>
         <g className="c47-pieces">
-          {PIECES.map(({ dx, dy, delay }, index) => (
+          {PIECES.map(({ d, dx, dy, delay }, index) => (
             <g key={index} className="c47-piece" style={{
               "--piece-x": `${dx}px`,
               "--piece-y": `${dy}px`,
               "--piece-delay": delay,
             } as CSSProperties}>
-              <g clipPath={`url(#${id}-${index})`}><path d={MARK_PATH} /></g>
+              <path d={d} />
             </g>
           ))}
         </g>
+        {mode === "hover" ? <path className="c47-under" d={MARK_PATH} /> : null}
         <path className="c47-complete" d={MARK_PATH} />
       </g>
     </svg>

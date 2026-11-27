@@ -8,7 +8,7 @@ export function GlitchLogo({ animateOnMount = true }: { animateOnMount?: boolean
   return (
     <button
       type="button"
-      aria-label="Channel47 — replay logo animation"
+      aria-label="channel47, replay the logo animation"
       className="gl-logo"
       onClick={replay}
       onPointerEnter={hover}

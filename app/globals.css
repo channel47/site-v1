@@ -1,5 +1,6 @@
 @import "./tokens.css";
 @import "./mark-motion.css";
+@import "./recipes.css";
 
 /* Base and shared controls */
 * {
@@ -78,7 +79,7 @@ summary:focus-visible {
 }
 code,
 pre {
-  font-family: var(--font-label);
+  font-family: var(--font-mono);
 }
 .sr-only {
   position: absolute;
@@ -673,7 +674,7 @@ html[data-theme="dark"] .collection-art img {
   display: block;
   color: var(--muted);
   margin-top: 6px;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   letter-spacing: var(--tracking-label);
 }
 .collection-link:focus-visible .collection-caption > span,
@@ -841,7 +842,7 @@ html[data-theme="dark"] .collection-art img {
   display: flex;
   flex-wrap: wrap;
   column-gap: var(--space-3);
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   margin-top: var(--space-1);
 }
 .st-prose {
@@ -1222,7 +1223,7 @@ html[data-theme="dark"] .tool-name .tool-logo-dark { display: block; }
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-4);
   margin-top: var(--space-5);
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   line-height: 1.6;
   color: var(--muted);
 }
@@ -1486,16 +1487,21 @@ html[data-theme="dark"] .tool-name .tool-logo-dark { display: block; }
 .st-row:focus-visible .st-row-title {
   color: var(--accent);
 }
+/* Fields carry a 3:1 edge (WCAG 1.4.11); fill alone does not identify them. */
 .ea-formrow {
   display: flex;
   gap: var(--space-1);
-  background: var(--surface);
+  background: var(--surface-raised);
+  box-shadow: inset 0 0 0 1px var(--field-edge);
   padding: 6px;
   border-radius: var(--radius-control);
-  transition: background var(--motion-ui) var(--ease-out);
+  transition: box-shadow var(--motion-ui) var(--ease-out);
 }
+/* One ring for the capsule while typing; the button keeps its own ring. */
 .ea-formrow:focus-within {
-  background: var(--surface-raised);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+.ea-formrow:has(.ea-in:focus-visible) {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
@@ -1537,6 +1543,7 @@ html[data-theme="dark"] .tool-name .tool-logo-dark { display: block; }
 .session-book-btn:hover,
 .session-sticky-btn:hover {
   background: var(--accent);
+  color: var(--accent-ink);
 }
 .ea-btn:not(:disabled):active,
 .session-book-btn:active,
@@ -1631,16 +1638,16 @@ html[data-theme="dark"] .tool-name .tool-logo-dark { display: block; }
 .activity-day::after { content: ""; position: absolute; inset: -3px; border: 2px solid var(--accent); border-radius: var(--radius-detail); opacity: 0; transition: opacity var(--motion-ui) var(--ease-out); }
 .activity-day[data-selected]::after { opacity: 1; }
 .activity-explore { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; border-radius: var(--radius-detail); background: none; cursor: crosshair; touch-action: pan-y; }
-.activity-legend { display: flex; justify-content: space-between; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-4); font-size: 0.75rem; color: var(--muted); }
+.activity-legend { display: flex; justify-content: space-between; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-4); font-size: var(--text-xs); color: var(--muted); }
 .activity-legend > span, .activity-scale { display: inline-flex; align-items: center; gap: 6px; }
 .activity-scale { gap: 3px; }
 .activity-scale i { width: 9px; height: 9px; border-radius: 1px; background: var(--activity-level); }
 .activity-legend svg, .activity-latest > svg { color: var(--accent); flex-shrink: 0; }
 .activity-selection { margin-top: var(--space-5); min-height: 68px; }
-.activity-selection time { font-size: 0.75rem; color: var(--muted); }
+.activity-selection time { font-size: var(--text-xs); color: var(--muted); }
 .activity-selection p { color: var(--body); margin-top: var(--space-1); font-size: var(--text-sm); line-height: 1.7; }
 .activity-latest { display: flex; gap: var(--space-3); align-items: center; margin-top: var(--space-4); font-size: var(--text-sm); line-height: 1.7; color: var(--body); }
-.activity-sources { display: flex; align-items: baseline; gap: var(--space-2); margin-top: var(--space-5); font-size: 0.75rem; line-height: 1.7; color: var(--muted); }
+.activity-sources { display: flex; align-items: baseline; gap: var(--space-2); margin-top: var(--space-5); font-size: var(--text-xs); line-height: 1.7; color: var(--muted); }
 .activity-sources > svg { align-self: start; margin-top: 3px; flex-shrink: 0; }
 .activity-sources a { transition: color var(--motion-ui) var(--ease-out); }
 .activity-sources a:hover, .activity-sources a:focus-visible { color: var(--accent); }
@@ -1922,7 +1929,7 @@ html[data-theme="dark"] .tool-name .tool-logo-dark { display: block; }
   .ea-in { padding-inline: var(--space-3); }
   .ea-btn { flex-shrink: 0; padding-inline: var(--space-4); }
   .ea-helper,
-  .ea-dormant { font-size: 0.75rem; }
+  .ea-dormant { font-size: var(--text-xs); }
   .nl-capture { margin-bottom: var(--space-7); }
   .session-card .session-book-btn { display: none; }
   .session-section { margin-top: var(--space-7); }

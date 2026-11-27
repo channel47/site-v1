@@ -45,7 +45,11 @@ const staticPages = walk(path.join(root, "app"))
   })
   .sort()
 
+// Internal reference pages ship robots noindex and stay out of discovery surfaces.
+const INTERNAL_PAGES = new Set(["/design"])
+
 for (const page of staticPages) {
+  if (INTERNAL_PAGES.has(page)) continue
   if (!registeredPaths.has(page)) {
     fail(`${page} is a static page but is not listed in PUBLIC_PAGES`)
   }

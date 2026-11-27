@@ -17,9 +17,12 @@ import { MARK_PATH, MARK_VIEWBOX } from "@/components/site/mark"
 export const OG_SIZE = { width: 1200, height: 630 }
 export const OG_CONTENT_TYPE = "image/png"
 
-const PAGE = "#f5f5f2"
-const INK = "#191a1c"
-const BODY = "#65676c"
+// Mirrors app/tokens.css (light): --page, --ink, --body, --plate-cobalt(-ink).
+const PAGE = "#f4f4f0"
+const INK = "#22231f"
+const BODY = "#464740"
+const PLATE = "#123ce5"
+const PLATE_INK = "#f5f4e9"
 
 /** Light-scheme section inks; Satori requires literal colors. */
 export const TYPE_ACCENTS = { project: "#264fd5", note: "#264fd5" } as const
@@ -66,19 +69,24 @@ export async function renderOgImage({ kicker, title, description, accent = INK, 
   return new ImageResponse(
     <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: art ? "#ffffff" : PAGE, color: INK, padding: "48px 56px", fontFamily: "Instrument Sans" }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <svg width={64} height={32} viewBox={MARK_VIEWBOX} fill={INK}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, height: 32 }}>
+          {art ? <svg width={64} height={32} viewBox={MARK_VIEWBOX} fill={INK}>
             <path d={MARK_PATH} />
-          </svg>
+          </svg> : null}
         </div>
         <span style={{ fontSize: 23, color: accent }}>{kicker === "channel47" ? "Projects & notes" : kicker ?? "Projects & notes"}</span>
       </div>
       <div style={{ display: "flex", flex: 1, alignItems: "center", gap: 20 }}>
-        <div style={{ display: "flex", flexDirection: "column", width: art ? 628 : "100%", flexShrink: 0 }}>
-          <div style={{ display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 4, overflow: "hidden", fontFamily: "Instrument Serif", maxWidth: art ? 628 : 900, fontSize: art ? (title.length > 90 ? 64 : 76) : 96, fontWeight: 400, letterSpacing: "-0.025em", lineHeight: 1.02 }}>{title}</div>
-          {!art && description ? <div style={{ display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2, overflow: "hidden", maxWidth: 930, marginTop: 28, fontSize: 25, lineHeight: 1.4, color: BODY }}>{description}</div> : null}
+        <div style={{ display: "flex", flexDirection: "column", width: 628, flexShrink: 0 }}>
+          <div style={{ display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 4, overflow: "hidden", fontFamily: "Instrument Serif", maxWidth: 628, fontSize: title.length > 90 ? 64 : 76, fontWeight: 400, letterSpacing: "-0.025em", lineHeight: 1.02 }}>{title}</div>
+          {!art && description ? <div style={{ display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 3, overflow: "hidden", maxWidth: 600, marginTop: 28, fontSize: 25, lineHeight: 1.4, color: BODY }}>{description}</div> : null}
         </div>
-        {art ? <img src={art} alt="" width={440} height={440} style={{ objectFit: "contain" }} /> : null}
+        {/* The brand kit's card treatment: one cobalt plate carries the mark. */}
+        {art ? <img src={art} alt="" width={440} height={440} style={{ objectFit: "contain" }} /> : (
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 440, height: 440, marginLeft: "auto", borderRadius: 35, background: PLATE }}>
+            <svg width={240} height={120} viewBox={MARK_VIEWBOX} fill={PLATE_INK}><path d={MARK_PATH} /></svg>
+          </div>
+        )}
       </div>
       <div style={{ display: "flex", justifyContent: "space-between", fontSize: 22, color: BODY }}>
         <span>Jackson Dean</span><span>channel47.dev</span>

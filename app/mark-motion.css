@@ -1,52 +1,59 @@
-/* Shared by the site headers and the interactive brand preview. */
+/* The 47 in motion: drawn, then printed.
+   Six windows into the master travel along their own axes in the accent
+   (the drawing). One ink impression then sweeps left to right on the 45°
+   of the 7's bridge and leaves the complete outline (the print). The
+   complete path owns the resting state, so no seam survives at any size.
+   Shared by the site header, the footer-free brand preview and /design. */
 .c47-mark { overflow: visible; }
 .c47-piece {
-  animation: c47-assemble calc(var(--motion-logo) * 0.64) var(--ease-logo)
-    calc(var(--motion-logo) * var(--piece-delay)) backwards;
+  fill: var(--mark-accent, var(--accent));
+  animation:
+    c47-draw calc(var(--motion-logo) * 0.5) var(--ease-logo)
+      calc(var(--motion-logo) * var(--piece-delay)) backwards,
+    c47-settle-ink calc(var(--motion-logo) * 0.06) linear
+      calc(var(--motion-logo) * 0.94) both;
 }
 .c47-complete {
-  animation: c47-resolve var(--motion-logo) linear backwards;
+  animation: c47-impression calc(var(--motion-logo) * 0.5) var(--ease-impression)
+    calc(var(--motion-logo) * 0.5) backwards;
 }
 .c47-mark[data-motion="still"] .c47-pieces { display: none; }
 .c47-mark[data-motion="still"] .c47-complete { animation: none; }
-.c47-mark[data-motion="hover"] .c47-piece {
-  animation: c47-out-and-back calc(var(--motion-logo-hover) * 0.68) var(--ease-logo)
-    calc(var(--motion-logo-hover) * var(--piece-delay)) backwards;
+
+/* Hover: the ink lifts back to the drawing and prints again. Calm enough
+   for a header that sits beside working tools; nothing leaves its place. */
+.c47-mark[data-motion="hover"] .c47-pieces { display: none; }
+.c47-under {
+  fill: var(--mark-accent, var(--accent));
+  animation: c47-settle-ink calc(var(--motion-logo-hover) * 0.06) linear
+    calc(var(--motion-logo-hover) * 0.94) both;
 }
 .c47-mark[data-motion="hover"] .c47-complete {
-  animation: c47-hover-resolve var(--motion-logo-hover) linear backwards;
+  animation: c47-reprint var(--motion-logo-hover) var(--ease-impression) both;
 }
 .takeover-header .c47-mark { --mark-accent: var(--takeover-ink); }
-@keyframes c47-out-and-back {
-  0% { opacity: 1; transform: translate(0, 0); fill: currentColor; }
-  28%, 36% {
-    opacity: 0;
-    transform: translate(var(--piece-x), var(--piece-y));
-    fill: var(--mark-accent, var(--accent));
-  }
-  75% { opacity: 1; transform: translate(0, 0); fill: var(--mark-accent, var(--accent)); }
-  100% { opacity: 1; transform: translate(0, 0); fill: currentColor; }
+
+/* X is the top of the leading edge; the edge falls 45° to X - 50%. */
+@keyframes c47-impression {
+  from { clip-path: polygon(-60% 0%, 0% 0%, -50% 100%, -60% 100%); }
+  to { clip-path: polygon(-60% 0%, 160% 0%, 110% 100%, -60% 100%); }
 }
-@keyframes c47-hover-resolve {
-  0%, 100% { opacity: 1; }
-  3%, 90% { opacity: 0; }
+@keyframes c47-reprint {
+  0% { clip-path: polygon(-60% 0%, 160% 0%, 110% 100%, -60% 100%); }
+  36%, 46% { clip-path: polygon(-60% 0%, 0% 0%, -50% 100%, -60% 100%); }
+  100% { clip-path: polygon(-60% 0%, 160% 0%, 110% 100%, -60% 100%); }
 }
-@keyframes c47-assemble {
-  0% {
-    opacity: 0;
-    transform: translate(var(--piece-x), var(--piece-y));
-    fill: var(--mark-accent, var(--accent));
-  }
-  18% { opacity: 1; }
-  65% { transform: translate(0, 0); }
-  76% { fill: var(--mark-accent, var(--accent)); }
-  100% { opacity: 1; transform: translate(0, 0); fill: currentColor; }
+@keyframes c47-draw {
+  0% { opacity: 0; transform: translate(var(--piece-x), var(--piece-y)); }
+  22% { opacity: 1; }
+  100% { opacity: 1; transform: translate(0, 0); }
 }
-@keyframes c47-resolve {
-  0%, 76% { opacity: 0.07; }
-  100% { opacity: 1; }
+@keyframes c47-settle-ink {
+  from { fill: var(--mark-accent, var(--accent)); }
+  to { fill: currentColor; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .c47-pieces { display: none; }
+  .c47-pieces,
+  .c47-under { display: none; }
   .c47-complete { animation: none; }
 }

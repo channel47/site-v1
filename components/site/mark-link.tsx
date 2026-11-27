@@ -13,7 +13,7 @@ import {
 export function MarkLink({ small = false }: { small?: boolean }) {
   const { motion, hover } = useMarkReplay();
   return (
-    <Link href="/" aria-label="Channel47 — home" className={`st-mark${small ? " st-mark-small" : ""}`} onPointerEnter={small ? undefined : hover}>
+    <Link href="/" aria-label="channel47 home" className={`st-mark${small ? " st-mark-small" : ""}`} onPointerEnter={small ? undefined : hover}>
       {small ? <svg
         viewBox={MARK_VIEWBOX}
         width={MARK_WIDTH}

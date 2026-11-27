@@ -17,6 +17,8 @@ const color = (name) => {
 const ink = color("ink")
 const paper = color("page")
 const accent = color("accent")
+const cobalt = color("plate-cobalt")
+const cobaltInk = color("plate-cobalt-ink")
 const svg = (body, viewBox = MARK_VIEWBOX, width = 48, height = 24) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${viewBox}" fill="none">${body}</svg>\n`
 const mark = (fill) => `<path fill="${fill}" d="${MARK_PATH}"/>`
@@ -46,6 +48,14 @@ await write("public/icon-dark-32x32.png", await png(tile(paper, ink, 32, 28, 6),
 // Apple applies its own corner mask; supply a full-bleed square.
 await write("public/apple-icon.png", await png(tile(ink, paper, 180, 132), 180))
 await write("public/brand/channel47-avatar.png", await png(tile(ink, paper, 1024, 672), 1024))
+// The plate version: the house pigment, for places that need one color moment.
+await write("public/brand/channel47-avatar-cobalt.png", await png(tile(cobalt, cobaltInk, 1024, 672), 1024))
+await write("public/brand/channel47-mark-on-cobalt.svg", tile(cobalt, cobaltInk, 512, 336, 41))
+
+// Social card base: paper with one cobalt plate; titles are set on the left at render time.
+const card = svg(`<rect width="1200" height="630" fill="${paper}"/><rect x="704" y="95" width="440" height="440" rx="35" fill="${cobalt}"/><g transform="translate(804 255) scale(${240 / 48})">${mark(cobaltInk)}</g>`, "0 0 1200 630", 1200, 630)
+await write("public/brand/channel47-card.svg", card)
+await write("public/brand/channel47-card.png", await png(card, 1200))
 
 // New filename preserves every logo embedded in an already-sent newsletter.
 const email = svg(`<g transform="translate(2 2)"><path d="${MARK_PATH}" fill="${ink}" stroke="${paper}" stroke-width="1" paint-order="stroke fill"/></g>`, "0 0 52 28", 52, 28)
