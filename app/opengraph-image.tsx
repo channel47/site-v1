@@ -1,15 +1,11 @@
-import { OG_CONTENT_TYPE, OG_SIZE, renderOgImage } from "@/lib/og-image"
-import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/seo"
+import { readFile } from "node:fs/promises"
+import { join } from "node:path"
 
-export const alt = SITE_NAME
-export const size = OG_SIZE
-export const contentType = OG_CONTENT_TYPE
+export const alt = "channel47 studio and its sculpture of 47 cobalt fins"
+export const size = { width: 1200, height: 630 }
+export const contentType = "image/png"
 
 export default async function Image() {
-  return renderOgImage({
-    kicker: "AI workflows for e-commerce teams",
-    title: "Fire the busywork.",
-    artwork: "/brand/fold-study.webp",
-    description: SITE_DESCRIPTION,
-  })
+  const image = await readFile(join(process.cwd(), "assets/studio-preview.png"))
+  return new Response(new Uint8Array(image), { headers: { "Content-Type": contentType } })
 }

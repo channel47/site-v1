@@ -5,7 +5,7 @@ Built with Next.js 16 App Router, React, TypeScript, and plain CSS. Uses pnpm.
 
 ## Studio page
 
-The homepage pairs Jackson’s e-commerce workflow offer with a photographic study and an expandable example from his weekly reporting workflow and a prefilled email to jackson@channel47.dev. It runs without a form service or API credentials. Google Ads and Bing Ads links point directly to the maintained connector directories. The previous collection’s source and media are retained for reference. Its public page URLs redirect to the studio or the relevant connector.
+The homepage introduces Jackson’s e-commerce workflow studio. An animated sculpture accompanies a worked example from his weekly reporting workflow. Inquiries open a prefilled email to jackson@channel47.dev. It runs without a form service or API credentials. Google Ads and Bing Ads links point directly to the maintained connector directories. The previous collection’s source and media are retained for reference. Its public page URLs redirect to the studio or the relevant connector.
 
 `app/page.tsx` and `app/landing.module.css` own the page. `components/site/work-sample.tsx` pairs the artwork with the Monday report example. Use `pnpm typecheck`, `pnpm check:seo-surfaces`, `pnpm build`, and `python3 scripts/check-content-surfaces.py http://localhost:3100` against a running preview.
 

@@ -1,11 +1,26 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import localFont from "next/font/local";
 import { ArrowUpRight } from "@phosphor-icons/react/dist/ssr";
 import { MARK_PATH, MARK_VIEWBOX } from "@/components/site/mark";
 import WorkSample from "@/components/site/work-sample";
 import styles from "./landing.module.css";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
+
+// Martian Grotesk, SIL OFL 1.1 (app/fonts). One variable file serves every
+// style on the page; the ranges below are its wght and wdth axes, and the CSS
+// asks only for wght 400–540 and wdth 100–108 through font-weight/font-stretch.
+const martian = localFont({
+  src: "./fonts/martian-grotesk.woff2",
+  variable: "--font-martian",
+  weight: "100 1000",
+  style: "normal",
+  display: "swap",
+  declarations: [{ prop: "font-stretch", value: "75% 200%" }],
+  fallback: ["Helvetica Neue", "Helvetica", "Arial", "sans-serif"],
+  adjustFontFallback: "Arial",
+});
 
 const email = "jackson@channel47.dev";
 const inquiry = new URLSearchParams({
@@ -15,7 +30,7 @@ const inquiry = new URLSearchParams({
 
 export default function Page() {
   return (
-    <div className={styles.page}>
+    <div className={`${martian.variable} ${styles.page}`}>
       <header className={styles.masthead}>
         <svg role="img" aria-label="channel47" viewBox={MARK_VIEWBOX} width="48" height="24">
           <path d={MARK_PATH} fill="currentColor" />
@@ -24,14 +39,16 @@ export default function Page() {
 
       <main id="main-content" className={styles.main}>
         <section className={styles.offer} aria-labelledby="offer-heading">
-          <h1 id="offer-heading" className={styles.headline}>Fire the busywork.</h1>
-          <p className={styles.lede}>
-            I’m Jackson, a media buyer who builds AI agents for small e-commerce teams.
-            Give me a job you do every Monday. I’ll show you how to hand it off, or build the workflow for you.
-          </p>
-          <p className={styles.contact}>
-            <a href={`mailto:${email}?${inquiry}`}>{email}</a>
-          </p>
+          <h1 id="offer-heading" className={styles.headline}>Give me a job you do every Monday.</h1>
+          <div className={styles.pitch}>
+            <p className={styles.lede}>
+              I’m Jackson, a media buyer who builds AI agents for small e-commerce teams.
+              I’ll show you how to hand it off, or build the workflow for you.
+            </p>
+            <p className={styles.contact}>
+              <a href={`mailto:${email}?${inquiry}`}>{email}</a>
+            </p>
+          </div>
         </section>
         <div className={styles.sample}><WorkSample /></div>
       </main>
