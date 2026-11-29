@@ -1,13 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import styles from "./work-sample.module.css";
 
 const LAMELLA_COUNT = 47;
-const WAVE_DURATION_MS = 4100;
-const ARRIVAL_DELAY_MS = 180;
-const MIN_REPLAY_INTERVAL_MS = 240;
-const MAX_CONCURRENT_WAVES = 2;
+// Longest step the animation clock may take in one frame, so a stalled frame never lurches the pose.
+const MAX_FRAME_STEP_MS = 50;
 
 const VIEW_WIDTH = 600;
 const VIEW_HEIGHT = 600;
@@ -215,22 +213,67 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
   return t * t * (3 - 2 * t);
 }
 
-function evaluateWaveDelta(u: number, progress: number): number {
-  if (progress <= 0 || progress >= 1) return 0;
+const TAU = Math.PI * 2;
+const PHI = (1 + Math.sqrt(5)) / 2;
+const BASE_PERIOD_MS = 12_000;
 
-  const travel = progress - (0.06 * Math.sin(2 * Math.PI * progress)) / (2 * Math.PI);
-  const crest = -0.26 + 1.56 * travel;
-  const dist = u - crest;
+interface WaveHarmonic {
+  readonly amplitudeRad: number;
+  readonly spatialCycles: number;
+  readonly periodMs: number;
+  readonly phaseOffsetCycles: number;
+}
 
-  // Primary travelling torsion swell with a weighted, damped mechanical settle
-  const primary = Math.exp(-Math.pow(dist / 0.125, 2));
-  const rebound = -0.18 * Math.exp(-Math.pow((dist + 0.2) / 0.135, 2));
-  const settle = 0.04 * Math.exp(-Math.pow((dist + 0.37) / 0.14, 2));
+/**
+ * Co-directional traveling harmonics with pairwise irrational period ratios
+ * (1, 1/φ, √3) and closely matched forward phase velocities (~0.082–0.088 spans/s).
+ * Total angular displacement stays within ±0.185 rad (~±10.6°), and the primary
+ * carrier strictly dominates the overtones (0.115 > 0.042 + 0.028) so motion
+ * remains continuously readable without disturbing the sculptural helix.
+ */
+const HARMONICS: readonly WaveHarmonic[] = [
+  {
+    amplitudeRad: 0.115,
+    spatialCycles: 1.0,
+    periodMs: BASE_PERIOD_MS,
+    phaseOffsetCycles: 0.0,
+  },
+  {
+    amplitudeRad: 0.042,
+    spatialCycles: 1.65,
+    periodMs: BASE_PERIOD_MS / PHI,
+    phaseOffsetCycles: 0.19,
+  },
+  {
+    amplitudeRad: 0.028,
+    spatialCycles: 0.55,
+    periodMs: BASE_PERIOD_MS * Math.sqrt(3),
+    phaseOffsetCycles: 0.43,
+  },
+];
 
-  const boundary =
-    smoothstep(0, 0.06, progress) * (1 - smoothstep(0.92, 1, progress));
+function wrapUnit(value: number): number {
+  const wrapped = value % 1;
+  return wrapped < 0 ? wrapped + 1 : wrapped;
+}
 
-  return 1.08 * boundary * (primary + rebound + settle);
+/**
+ * Pure continuous wave displacement in radians for normalized fin position
+ * `u` in [0, 1] at `elapsedMs` milliseconds, traveling steadily from 0 -> 1.
+ */
+function evaluateContinuousWave(u: number, elapsedMs: number): number {
+  const clampedU = Math.min(1, Math.max(0, u));
+  let angleRad = 0;
+
+  for (let i = 0; i < HARMONICS.length; i++) {
+    const h = HARMONICS[i];
+    const timeCycles = wrapUnit(elapsedMs / h.periodMs);
+    const phaseCycles =
+      h.spatialCycles * clampedU - timeCycles + h.phaseOffsetCycles;
+    angleRad += h.amplitudeRad * Math.sin(TAU * phaseCycles);
+  }
+
+  return angleRad * smoothstep(0, 1200, elapsedMs);
 }
 
 function computeLamellaGeometry(index: number, deltaTheta: number): LamellaGeometry {
@@ -367,10 +410,15 @@ function computeLamellaGeometry(index: number, deltaTheta: number): LamellaGeome
   };
 }
 
-// Precomputed deterministic resting sculpture and structural spine segments (SSR & no-JS ready)
-const REST_LAMELLAE: readonly LamellaGeometry[] = Array.from(
+function lamellaU(index: number): number {
+  return index / (LAMELLA_COUNT - 1);
+}
+
+// Precomputed still pose (wave at time zero) and structural spine segments (SSR & no-JS ready).
+// Deriving it from the wave function guarantees the first animated frame matches first paint.
+const STILL_LAMELLAE: readonly LamellaGeometry[] = Array.from(
   { length: LAMELLA_COUNT },
-  (_, index) => computeLamellaGeometry(index, 0)
+  (_, index) => computeLamellaGeometry(index, evaluateContinuousWave(lamellaU(index), 0))
 );
 
 const SPINE_SEGMENTS: readonly SpineSegment[] = Array.from(
@@ -425,6 +473,13 @@ function applyGeometryToNodes(nodes: BladeNodeRefs, geom: LamellaGeometry): void
   }
 }
 
+function writePose(refs: readonly BladeNodeRefs[], elapsedMs: number): void {
+  for (let i = 0; i < LAMELLA_COUNT; i += 1) {
+    const delta = evaluateContinuousWave(lamellaU(i), elapsedMs);
+    applyGeometryToNodes(refs[i], computeLamellaGeometry(i, delta));
+  }
+}
+
 export default function WorkSample() {
   const uid = useId().replace(/:/g, "");
   const shadowFilterId = `lamella-shadow-${uid}`;
@@ -442,181 +497,85 @@ export default function WorkSample() {
     }))
   );
 
-  const rafIdRef = useRef<number | null>(null);
-  const arrivalTimerRef = useRef<number | null>(null);
-  const activeWavesRef = useRef<number[]>([]);
-  const lastTriggerTimeRef = useRef<number>(0);
-  const hasPlayedArrivalRef = useRef<boolean>(false);
-  const isInViewRef = useRef<boolean>(false);
-  const reducedMotionRef = useRef<boolean>(false);
+  // Animation time only advances while frames actually run, so pausing, scrolling away
+  // or switching tabs freezes the pose and resuming continues from it without catch-up.
+  const elapsedMsRef = useRef(0);
 
-  // Keep the server-rendered work still until the browser reports its preference.
-  const [reducedMotion, setReducedMotion] = useState(true);
+  // null until the browser reports its preference; the server and first paint stay still.
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState<boolean | null>(null);
+  // The visitor's explicit play/pause choice; null follows the motion preference.
+  const [choice, setChoice] = useState<"play" | "pause" | null>(null);
 
-  const writeRestPose = useCallback(() => {
-    const refs = bladeRefs.current;
-    for (let i = 0; i < LAMELLA_COUNT; i += 1) {
-      applyGeometryToNodes(refs[i], REST_LAMELLAE[i]);
-    }
-  }, []);
-
-  const stopMotion = useCallback(
-    (resetToRest: boolean) => {
-      if (arrivalTimerRef.current !== null) {
-        window.clearTimeout(arrivalTimerRef.current);
-        arrivalTimerRef.current = null;
-      }
-      if (rafIdRef.current !== null) {
-        window.cancelAnimationFrame(rafIdRef.current);
-        rafIdRef.current = null;
-      }
-      activeWavesRef.current = [];
-      if (resetToRest) {
-        writeRestPose();
-      }
-    },
-    [writeRestPose]
-  );
-
-  const runAnimationFrame = useCallback(
-    (now: number) => {
-      if (reducedMotionRef.current || document.hidden || !isInViewRef.current) {
-        stopMotion(true);
-        return;
-      }
-
-      const waves = activeWavesRef.current;
-      let writeIdx = 0;
-      for (let w = 0; w < waves.length; w += 1) {
-        if (now - waves[w] < WAVE_DURATION_MS) {
-          waves[writeIdx] = waves[w];
-          writeIdx += 1;
-        }
-      }
-      waves.length = writeIdx;
-
-      if (waves.length === 0) {
-        rafIdRef.current = null;
-        writeRestPose();
-        return;
-      }
-
-      const refs = bladeRefs.current;
-      for (let i = 0; i < LAMELLA_COUNT; i += 1) {
-        const u = i / (LAMELLA_COUNT - 1);
-        let delta = 0;
-        for (let w = 0; w < waves.length; w += 1) {
-          const progress = (now - waves[w]) / WAVE_DURATION_MS;
-          delta += evaluateWaveDelta(u, progress);
-        }
-        applyGeometryToNodes(refs[i], computeLamellaGeometry(i, delta));
-      }
-
-      rafIdRef.current = window.requestAnimationFrame(runAnimationFrame);
-    },
-    [stopMotion, writeRestPose]
-  );
-
-  const launchWave = useCallback(() => {
-    if (reducedMotionRef.current || document.hidden) return;
-
-    const now = performance.now();
-    if (now - lastTriggerTimeRef.current < MIN_REPLAY_INTERVAL_MS) return;
-    lastTriggerTimeRef.current = now;
-
-    const waves = activeWavesRef.current;
-    if (waves.length >= MAX_CONCURRENT_WAVES) {
-      waves.shift();
-    }
-    waves.push(now);
-
-    if (rafIdRef.current === null) {
-      rafIdRef.current = window.requestAnimationFrame(runAnimationFrame);
-    }
-  }, [runAnimationFrame]);
+  const isReady = prefersReducedMotion !== null;
+  const isPlaying =
+    isReady && (choice === "play" || (choice === null && !prefersReducedMotion));
 
   useEffect(() => {
     const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-
-    const syncReducedMotion = (matches: boolean) => {
-      reducedMotionRef.current = matches;
-      setReducedMotion(matches);
-      if (matches) {
-        stopMotion(true);
-      }
+    const syncPreference = () => {
+      setPrefersReducedMotion(mediaQuery.matches);
+      // Turning reduced motion on overrides any earlier choice to play.
+      if (mediaQuery.matches) setChoice(null);
     };
+    syncPreference();
+    mediaQuery.addEventListener("change", syncPreference);
+    return () => mediaQuery.removeEventListener("change", syncPreference);
+  }, []);
 
-    syncReducedMotion(mediaQuery.matches);
+  useEffect(() => {
+    if (!isPlaying) return;
 
-    const handleMotionChange = (event: MediaQueryListEvent) => {
-      syncReducedMotion(event.matches);
-    };
-    mediaQuery.addEventListener("change", handleMotionChange);
-
-    const handleVisibilityChange = () => {
-      if (document.hidden) {
-        stopMotion(true);
-      }
-    };
-    document.addEventListener("visibilitychange", handleVisibilityChange);
-
+    const refs = bladeRefs.current;
     const target = stageButtonRef.current;
-    let observer: IntersectionObserver | null = null;
+    const canObserve = target !== null && typeof IntersectionObserver !== "undefined";
 
-    if (target && typeof IntersectionObserver !== "undefined") {
-      observer = new IntersectionObserver(
-        (entries) => {
-          const entry = entries[0];
+    let isInView = !canObserve;
+    let rafId: number | null = null;
+    let lastFrameTime: number | null = null;
+
+    const frame = (now: number) => {
+      if (lastFrameTime !== null) {
+        elapsedMsRef.current += Math.min(now - lastFrameTime, MAX_FRAME_STEP_MS);
+      }
+      lastFrameTime = now;
+      writePose(refs, elapsedMsRef.current);
+      rafId = window.requestAnimationFrame(frame);
+    };
+
+    const syncLoop = () => {
+      const shouldRun = isInView && !document.hidden;
+      if (shouldRun && rafId === null) {
+        lastFrameTime = null;
+        rafId = window.requestAnimationFrame(frame);
+      } else if (!shouldRun && rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    };
+
+    const observer = canObserve
+      ? new IntersectionObserver((entries) => {
+          const entry = entries[entries.length - 1];
           if (!entry) return;
+          isInView = entry.isIntersecting;
+          syncLoop();
+        })
+      : null;
+    if (observer && target) observer.observe(target);
 
-          isInViewRef.current = entry.isIntersecting;
-
-          if (!entry.isIntersecting) {
-            stopMotion(true);
-            return;
-          }
-
-          if (
-            entry.intersectionRatio >= 0.25 &&
-            !hasPlayedArrivalRef.current &&
-            !reducedMotionRef.current &&
-            !document.hidden &&
-            arrivalTimerRef.current === null
-          ) {
-            arrivalTimerRef.current = window.setTimeout(() => {
-              arrivalTimerRef.current = null;
-              if (
-                !isInViewRef.current ||
-                reducedMotionRef.current ||
-                document.hidden ||
-                hasPlayedArrivalRef.current
-              ) {
-                return;
-              }
-              hasPlayedArrivalRef.current = true;
-              launchWave();
-            }, ARRIVAL_DELAY_MS);
-          }
-        },
-        { threshold: [0, 0.25] }
-      );
-      observer.observe(target);
-    }
+    document.addEventListener("visibilitychange", syncLoop);
+    syncLoop();
 
     return () => {
-      stopMotion(false);
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
       observer?.disconnect();
-      mediaQuery.removeEventListener("change", handleMotionChange);
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      document.removeEventListener("visibilitychange", syncLoop);
     };
-  }, [launchWave, stopMotion]);
+  }, [isPlaying]);
 
-  const handleReplay = useCallback(() => {
-    if (reducedMotionRef.current) return;
-    isInViewRef.current = true;
-    hasPlayedArrivalRef.current = true;
-    launchWave();
-  }, [launchWave]);
+  const handleToggle = () => {
+    setChoice(isPlaying ? "pause" : "play");
+  };
 
   return (
     <figure className={styles.figure}>
@@ -624,12 +583,15 @@ export default function WorkSample() {
         ref={stageButtonRef}
         type="button"
         className={styles.stageButton}
-        onClick={handleReplay}
-        disabled={reducedMotion}
+        onClick={handleToggle}
+        disabled={!isReady}
+        data-playing={isPlaying ? "true" : "false"}
         aria-label={
-          reducedMotion
+          !isReady
             ? "A helix of 47 cobalt fins"
-            : "Replay the wave through 47 cobalt fins"
+            : isPlaying
+              ? "Pause the wave through 47 cobalt fins"
+              : "Play the wave through 47 cobalt fins"
         }
       >
         <svg
@@ -687,7 +649,7 @@ export default function WorkSample() {
 
           {/* Dynamic 47-lamella cast shadows on the mineral ground plane */}
           <g className={styles.shadowGroup} filter={`url(#${shadowFilterId})`}>
-            {REST_LAMELLAE.map((geom, index) => (
+            {STILL_LAMELLAE.map((geom, index) => (
               <polygon
                 key={`sh-${index}`}
                 ref={(el) => {
@@ -703,7 +665,7 @@ export default function WorkSample() {
 
           {/* 47 parallel anodized ultramarine lamellae drawn in strict back-to-front painter's order */}
           <g className={styles.bladesGroup}>
-            {REST_LAMELLAE.map((geom, index) => (
+            {STILL_LAMELLAE.map((geom, index) => (
               <g key={`blade-${index}`}>
                 {index > 0 ? (
                   <line
@@ -762,19 +724,22 @@ export default function WorkSample() {
           </g>
         </svg>
 
-        <span className={styles.replayCue} aria-hidden="true">
+        <span className={styles.controlCue} aria-hidden="true">
           <svg
             viewBox="0 0 16 16"
             width="14"
             height="14"
             fill="none"
             stroke="currentColor"
-            strokeWidth="1.35"
+            strokeWidth="1.5"
             strokeLinecap="round"
             strokeLinejoin="round"
           >
-            <path d="M13.25 8A5.25 5.25 0 1 1 11.7 4.28" />
-            <path d="M12.25 1.85v2.75H9.5" />
+            {isPlaying ? (
+              <path d="M5.75 3.5v9M10.25 3.5v9" />
+            ) : (
+              <path d="M5.25 3.25v9.5L12.75 8z" />
+            )}
           </svg>
         </span>
       </button>

@@ -91,7 +91,7 @@
   pointer-events: none;
 }
 
-.replayCue {
+.controlCue {
   position: absolute;
   right: 6px;
   bottom: 6px;
@@ -100,27 +100,32 @@
   justify-content: center;
   width: 22px;
   height: 22px;
-  opacity: 0.24;
-  transition: opacity 180ms ease, transform 220ms ease;
+  opacity: 0.45;
+  transition: opacity 180ms ease, transform 120ms ease;
   pointer-events: none;
 }
 
-.stageButton:hover .replayCue,
-.stageButton:focus-visible .replayCue {
-  opacity: 0.72;
+/* A paused sculpture keeps its play affordance a little easier to find. */
+.stageButton[data-playing="false"] .controlCue {
+  opacity: 0.62;
 }
 
-.stageButton:active:not(:disabled) .replayCue {
-  transform: rotate(-40deg);
+.stageButton:hover .controlCue,
+.stageButton:focus-visible .controlCue {
+  opacity: 0.9;
 }
 
-.stageButton:disabled .replayCue {
+.stageButton:active:not(:disabled) .controlCue {
+  transform: scale(0.9);
+}
+
+.stageButton:disabled .controlCue {
   display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .replayCue {
-    display: none;
+  .controlCue {
+    transition: none;
   }
 }
 
