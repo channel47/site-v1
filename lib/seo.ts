@@ -34,7 +34,7 @@ export const SITE_NAME = "channel47"
 /** The canonical positioning string: homepage meta description, WebSite/Org
  * schema description, and the llms.txt blockquote. One string, everywhere. */
 export const SITE_DESCRIPTION =
-  "Exploring what we can learn to make with AI. Projects, experiments, and notes by Jackson Dean, with ideas to try for yourself."
+  "Jackson Dean builds AI workflows for small e-commerce teams. See a worked example or bring him a recurring task to build around."
 
 export const AUTHOR_NAME = "Jackson Dean"
 
@@ -76,7 +76,7 @@ export function baseGraph() {
         name: AUTHOR_NAME,
         url: SITE_URL,
         description:
-          "Buys media for a living and explores what he can learn to make with AI. Shares experiments, tools, and the thinking behind them at channel47.",
+          "Media buyer and builder of agent workflows for e-commerce teams.",
         worksFor: orgRef,
       },
       {

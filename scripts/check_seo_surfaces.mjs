@@ -24,10 +24,6 @@ const publicPagesBlock =
 const registeredPaths = new Set(
   [...publicPagesBlock.matchAll(/path:\s*"([^"]+)"/g)].map((match) => match[1]),
 )
-const contentBasePaths = [
-  ...registry.matchAll(/basePath:\s*"([^"]+)"/g),
-].map((match) => match[1])
-
 function walk(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const full = path.join(dir, entry.name)
@@ -61,28 +57,9 @@ for (const page of registeredPaths) {
   }
 }
 
-const requiredConsumers = [
-  "app/api/route.ts",
-  "app/api/search/route.ts",
-  "app/llms.txt/route.ts",
-  "app/md/[section]/[slug]/route.ts",
-  "app/rss.xml/route.ts",
-  "app/sitemap.md/route.ts",
-  "app/sitemap.ts",
-  "proxy.ts",
-]
-
-for (const file of requiredConsumers) {
+for (const file of ["app/llms.txt/route.ts", "app/sitemap.ts"]) {
   if (!read(file).includes("@/lib/discovery")) {
-    fail(`${file} does not import the shared discovery registry`)
-  }
-}
-
-const proxy = read("proxy.ts")
-for (const basePath of contentBasePaths) {
-  const matcher = `"${basePath}/:slug*"`
-  if (!proxy.includes(matcher)) {
-    fail(`proxy matcher is missing ${matcher}`)
+    fail(`${file} does not import the shared page registry`)
   }
 }
 

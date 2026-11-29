@@ -9,49 +9,9 @@
  */
 
 export const PUBLIC_PAGES = [
-  {
-    path: "/",
-    title: "Home",
-    description:
-      "Jackson Dean’s experiments with AI: what he’s making, what he’s learning, and ideas to try for yourself.",
-    lastModified: "content",
-  },
-  {
-    path: "/browse",
-    title: "Index",
-    description: "All published projects and notes.",
-    lastModified: "content",
-  },
-  {
-    path: "/tools",
-    title: "Tools",
-    description: "Tools that grew out of my own experiments. Explore what they do, read how they came about, and see what you might make with them.",
-  },
-  {
-    path: "/about",
-    title: "About",
-    description: "Why Jackson Dean is exploring AI, developing his own abilities, and sharing the work at channel47.",
-  },
-  {
-    path: "/newsletter",
-    title: "Newsletter",
-    description: "Occasional emails about Jackson Dean’s experiments, what he’s learning, and ideas you can try yourself.",
-  },
-  {
-    path: "/session",
-    title: "Agentic Systems Working Session",
-    description: "Book a one-to-one working session with Jackson Dean.",
-  },
-  {
-    path: "/privacy",
-    title: "Privacy",
-    description: "channel47 privacy policy.",
-  },
-  {
-    path: "/terms",
-    title: "Terms",
-    description: "channel47 terms of use.",
-  },
+  { path: "/", title: "Studio" },
+  { path: "/privacy", title: "Privacy" },
+  { path: "/terms", title: "Terms" },
 ] as const;
 
 /** Public sections are independent of the formats retained at existing URLs. */
@@ -119,47 +79,6 @@ export function contentGroup(format: ContentFormat): ContentGroup {
 export function isContentFormat(value: string): value is ContentFormat {
   return Object.hasOwn(CONTENT_COLLECTION, value);
 }
-
-const CONTENT_SECTION_PATTERN = CONTENT_COLLECTIONS.map((c) => c.segment).join(
-  "|",
-);
-
-export const CONTENT_ROUTE_PATTERN = new RegExp(
-  `^/(${CONTENT_SECTION_PATTERN})/([a-z0-9-]+)(\\.md)?$`,
-);
-
-export const MACHINE_SURFACES = [
-  {
-    key: "api",
-    path: "/api",
-    label: "public JSON discovery document",
-    description: "formats, route families, and next actions",
-  },
-  {
-    key: "llms",
-    path: "/llms.txt",
-    label: "llms.txt",
-    description: "curated agent map and operator hints",
-  },
-  {
-    key: "sitemapMarkdown",
-    path: "/sitemap.md",
-    label: "markdown discovery index",
-    description: "every public URL grouped by type",
-  },
-  {
-    key: "sitemap",
-    path: "/sitemap.xml",
-    label: "XML sitemap",
-    description: "canonical URLs for crawlers",
-  },
-  {
-    key: "rss",
-    path: "/rss.xml",
-    label: "full-content RSS feed",
-    description: "newest public content for feed readers and agents",
-  },
-] as const;
 
 export function absoluteUrl(siteUrl: string, path: string): string {
   return `${siteUrl}${path}`;

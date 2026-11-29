@@ -1,72 +1,13 @@
-import { getFeedItems } from "@/lib/content"
-import {
-  CONTENT_GROUPS,
-  MACHINE_SURFACES,
-  PUBLIC_PAGES,
-  absoluteUrl,
-} from "@/lib/discovery"
-import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/seo"
-
-/**
- * llms.txt — a curated markdown map for agents (llmstxt.org, extended with
- * operator hints: not just what exists, but what to fetch next). Generated
- * from the same content source as everything else, so it can't go stale.
- *
- * Honest calibration: no major answer engine has confirmed consuming this
- * file — but agentic tools fetch it today, it costs nothing to maintain, and
- * it documents every machine surface in one place.
- */
+import { PUBLIC_PAGES, absoluteUrl } from "@/lib/discovery"
+import { SITE_NAME, SITE_DESCRIPTION, SITE_URL } from "@/lib/seo"
 
 export const dynamic = "force-static"
 
 export function GET() {
-  const items = getFeedItems()
-
-  const lines = [
-    `# ${SITE_NAME}`,
-    "",
-    `> ${SITE_DESCRIPTION}`,
-    "",
-    "Start here:",
-    ...MACHINE_SURFACES.filter((surface) => surface.path !== "/llms.txt").map(
-      (surface) =>
-        `- ${absoluteUrl(SITE_URL, surface.path)} : ${surface.label} (${surface.description})`,
-    ),
-    "",
-    ...PUBLIC_PAGES.filter((page) => page.path === "/tools").map(
-      (page) => `- [${page.title}](${absoluteUrl(SITE_URL, page.path)}): ${page.description}`,
-    ),
-    "",
-    "Route families:",
-    ...CONTENT_GROUPS.map(
-      (collection) =>
-        `- ${collection.title}: \`${absoluteUrl(SITE_URL, `/${collection.key}`)}/<slug>\``,
-    ),
-    "",
-    "Markdown twins:",
-    "- Every content route above also serves clean markdown at the same URL + `.md`",
-    "- `Accept: text/markdown` on the canonical URL returns the same markdown",
-    "",
-    "Public JSON APIs:",
-    `- ${SITE_URL}/api/search?q=<query> : keyword search over all public content`,
-    "",
-    ...CONTENT_GROUPS.flatMap((group) => [
-      `## ${group.title}`,
-      ...items.filter((item) => item.group === group.key).map((item) =>
-        `- [${item.title}](${SITE_URL}${item.href}.md): ${item.description}`),
-      "",
-    ]),
-    "## Optional",
-    ...PUBLIC_PAGES.filter((page) => page.path === "/session").map(
-      (page) => `- [${page.title}](${absoluteUrl(SITE_URL, page.path)}): ${page.description}`,
-    ),
-    "",
-  ]
-
-  return new Response(lines.join("\n"), {
-    headers: {
-      "Content-Type": "text/plain; charset=utf-8",
-      "Cache-Control": "public, max-age=3600",
-    },
-  })
+  return new Response([
+    `# ${SITE_NAME}`, "", SITE_DESCRIPTION, "",
+    ...PUBLIC_PAGES.map(page => `- [${page.title}](${absoluteUrl(SITE_URL, page.path)})`),
+    "- [Open-source ad connectors](https://github.com/channel47/mcps)",
+    "- Contact Jackson at jackson@channel47.dev", "",
+  ].join("\n"), { headers: { "Content-Type": "text/plain; charset=utf-8" } })
 }
