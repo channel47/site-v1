@@ -17,7 +17,7 @@ export default function TermsPage() {
         </header>
 
         <div className="st-prose">
-          <p>The work orders on this site illustrate possible workflows. Review an agent’s proposed changes before applying them to a live account.</p>
+          <p>Review an agent’s proposed changes before applying them to a live account.</p>
           <p>The open-source tools linked here are distributed under the licenses in their respective repositories.</p>
           <p><a href="/">Back to the studio</a></p>
         </div>

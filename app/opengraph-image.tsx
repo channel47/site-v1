@@ -7,8 +7,9 @@ export const contentType = OG_CONTENT_TYPE
 
 export default async function Image() {
   return renderOgImage({
-    kicker: SITE_NAME,
-    title: "AI workflows for e-commerce teams.",
+    kicker: "AI workflows for e-commerce teams",
+    title: "Fire the busywork.",
+    artwork: "/brand/fold-study.webp",
     description: SITE_DESCRIPTION,
   })
 }

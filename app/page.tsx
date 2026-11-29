@@ -24,14 +24,14 @@ export default function Page() {
 
       <main id="main-content" className={styles.main}>
         <section className={styles.offer} aria-labelledby="offer-heading">
-          <h1 id="offer-heading" className={styles.headline}>Fire the<br />busywork.</h1>
+          <h1 id="offer-heading" className={styles.headline}>Fire the busywork.</h1>
           <p className={styles.lede}>
             I’m Jackson, a media buyer who builds AI agents for small e-commerce teams.
             Give me a job you do every Monday. I’ll show you how to hand it off, or build the workflow for you.
           </p>
-          <a className={styles.cta} href={`mailto:${email}?${inquiry}`}>
-            {email} <ArrowUpRight size={21} aria-hidden="true" />
-          </a>
+          <p className={styles.contact}>
+            <a href={`mailto:${email}?${inquiry}`}>{email}</a>
+          </p>
         </section>
         <div className={styles.sample}><WorkSample /></div>
       </main>
